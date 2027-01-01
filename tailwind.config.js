@@ -1,5 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -7,18 +8,26 @@ export default {
   theme: {
     extend: {
       colors: {
-        background: '#f5f7fa',
-        surface: '#ffffff',
-        surfaceHover: '#f0f2f5',
-        primary: '#4f46e5',
-        primaryHover: '#4338ca',
-        secondary: '#0ea5e9',
-        danger: '#ef4444',
-        textMain: '#1e2030',
-        textMuted: '#64748b',
-        border: '#e2e8f0',
-      }
+        slate: {
+          850: '#151e2e',
+          950: '#0b0f19',
+        },
+      },
+      fontFamily: {
+        sans: [
+          'Inter',
+          'ui-sans-serif',
+          'system-ui',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Segoe UI',
+          'Roboto',
+          'Helvetica Neue',
+          'Arial',
+          'sans-serif',
+        ],
+      },
     },
   },
   plugins: [],
-}
+};

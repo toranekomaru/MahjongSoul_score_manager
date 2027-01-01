@@ -1,7 +1,56 @@
 import { useState, useEffect, useCallback } from "react";
 import type { GameRecord, SettingsInfo, RankTier } from "../types";
-import { getSettings, saveSettings, getAllGameRecords, addGameRecord, updateGameRecord, deleteGameRecord, clearAllGameRecords } from "../lib/db";
+import {
+  getSettings,
+  saveSettings,
+  getAllGameRecords,
+  addGameRecord,
+  bulkPutGameRecords,
+  updateGameRecord,
+  deleteGameRecord,
+  clearAllGameRecords,
+} from "../lib/db";
 import { calcDanPoint, calculateNewRank } from "../lib/mahjongLogic";
+
+async function fetchComputedState() {
+  const s = await getSettings();
+  const rawRecords = await getAllGameRecords();
+  rawRecords.sort((a, b) => {
+    if (a.date !== b.date) {
+      return a.date.localeCompare(b.date);
+    }
+    const timeA = a.time ?? "";
+    const timeB = b.time ?? "";
+    if (timeA !== timeB) {
+      return timeA.localeCompare(timeB);
+    }
+    return a.id.localeCompare(b.id);
+  });
+
+  let curRank = s.initialRank;
+  let curPt = s.initialPt;
+
+  const computedRecords = rawRecords.map((record, idx) => {
+    const ptDiff = calcDanPoint(record.room, record.rule, curRank, record.rank, record.finalScore);
+    const { newRank, newPt } = calculateNewRank(curRank, curPt, ptDiff);
+
+    const computed: GameRecord = {
+      ...record,
+      startRank: curRank,
+      pointChanged: ptDiff,
+      endRank: newRank,
+      endRankPt: newPt,
+      gameIndex: idx + 1,
+    };
+
+    curRank = newRank;
+    curPt = newPt;
+
+    return computed;
+  });
+
+  return { s, computedRecords, curRank, curPt };
+}
 
 export function useGameData() {
   const [settings, setSettingsState] = useState<SettingsInfo | null>(null);
@@ -11,46 +60,8 @@ export function useGameData() {
   const [loading, setLoading] = useState(true);
 
   const loadData = useCallback(async () => {
-    setLoading(true);
-    const s = await getSettings();
+    const { s, computedRecords, curRank, curPt } = await fetchComputedState();
     setSettingsState(s);
-    
-    // Timestamp(id) もしくは date 順にソートして過去から順に計算する
-    // idにタイムスタンプを含める想定だが、簡易的に日付とidでソート
-    const rawRecords = await getAllGameRecords();
-    rawRecords.sort((a, b) => {
-      if (a.date !== b.date) {
-        return a.date.localeCompare(b.date);
-      }
-      // 同日の場合は時刻で比較（time がない場合は id で比較）
-      if (a.time && b.time && a.time !== b.time) {
-        return a.time.localeCompare(b.time);
-      }
-      return a.id.localeCompare(b.id);
-    });
-    
-    // 設定の初期段位・初期Ptからスタートし、全履歴のPtを時系列で再計算
-    let curRank = s.initialRank;
-    let curPt = s.initialPt;
-    
-    const computedRecords = rawRecords.map(record => {
-      const ptDiff = calcDanPoint(record.room, record.rule, curRank, record.rank, record.finalScore);
-      const { newRank, newPt } = calculateNewRank(curRank, curPt, ptDiff);
-      
-      const computed: GameRecord = {
-        ...record,
-        startRank: curRank,
-        pointChanged: ptDiff,
-        endRank: newRank,
-        endRankPt: newPt
-      };
-      
-      curRank = newRank;
-      curPt = newPt;
-      
-      return computed;
-    });
-    
     setRecords(computedRecords);
     setCurrentRank(curRank);
     setCurrentPt(curPt);
@@ -58,33 +69,50 @@ export function useGameData() {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let cancelled = false;
+    fetchComputedState().then(({ s, computedRecords, curRank, curPt }) => {
+      if (cancelled) return;
+      setSettingsState(s);
+      setRecords(computedRecords);
+      setCurrentRank(curRank);
+      setCurrentPt(curPt);
+      setLoading(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
-  const handleSaveSettings = async (newSettings: SettingsInfo) => {
+  const handleSaveSettings = useCallback(async (newSettings: SettingsInfo) => {
     await saveSettings(newSettings);
     await loadData();
-  };
+  }, [loadData]);
 
-  const handleAddRecord = async (record: GameRecord) => {
+  const handleAddRecord = useCallback(async (record: GameRecord) => {
     await addGameRecord(record);
     await loadData();
-  };
+  }, [loadData]);
 
-  const handleUpdateRecord = async (id: string, updated: Partial<GameRecord>) => {
+  const handleBulkAddRecords = useCallback(async (newRecords: GameRecord[]) => {
+    if (newRecords.length === 0) return;
+    await bulkPutGameRecords(newRecords);
+    await loadData();
+  }, [loadData]);
+
+  const handleUpdateRecord = useCallback(async (id: string, updated: Partial<GameRecord>) => {
     await updateGameRecord(id, updated);
     await loadData();
-  };
+  }, [loadData]);
 
-  const handleDeleteRecord = async (id: string) => {
+  const handleDeleteRecord = useCallback(async (id: string) => {
     await deleteGameRecord(id);
     await loadData();
-  };
+  }, [loadData]);
 
-  const handleClearAll = async () => {
+  const handleClearAll = useCallback(async () => {
     await clearAllGameRecords();
     await loadData();
-  };
+  }, [loadData]);
 
   return {
     settings,
@@ -95,8 +123,9 @@ export function useGameData() {
     refresh: loadData,
     handleSaveSettings,
     handleAddRecord,
+    handleBulkAddRecords,
     handleUpdateRecord,
     handleDeleteRecord,
-    handleClearAll
+    handleClearAll,
   };
 }

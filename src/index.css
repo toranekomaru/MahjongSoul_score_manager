@@ -2,8 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ===== ベース ===== */
 @layer base {
-  body {
-    @apply bg-background text-textMain min-h-screen antialiased selection:bg-primary/20 selection:text-primary;
+  html {
+    color-scheme: light;
   }
+  html.dark {
+    color-scheme: dark;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    @apply bg-slate-100 text-slate-800 transition-colors duration-300 font-sans;
+    background-image: radial-gradient(circle at top, #e2e8f0 0%, #f1f5f9 60%);
+    background-attachment: fixed;
+  }
+
+  .dark body {
+    @apply bg-slate-950 text-slate-100;
+    background-image: radial-gradient(circle at top, #1e293b 0%, #0b0f19 60%);
+  }
+}
+
+/* ===== コンポーネントクラス (sparse-cosmic 準拠) ===== */
+@layer components {
+  .glass-panel {
+    @apply bg-white/80 backdrop-blur-md border border-slate-200 shadow-xl rounded-2xl transition-colors duration-300;
+  }
+  .dark .glass-panel {
+    @apply bg-slate-900/50 border-slate-700/50;
+  }
+
+  .glass-input {
+    @apply bg-white border border-slate-300 rounded-lg px-3 py-2 text-slate-800
+           focus:outline-none focus:ring-2 focus:ring-indigo-500/50 transition-all;
+  }
+  .dark .glass-input {
+    @apply bg-slate-800/80 border-slate-600 text-slate-100;
+  }
+  .dark .glass-input option {
+    @apply bg-slate-800 text-slate-100;
+  }
+
+  .glass-button {
+    @apply px-4 py-2 rounded-lg font-medium transition-all active:scale-95 flex items-center justify-center gap-2;
+  }
+  .glass-button-primary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all active:scale-95 flex items-center justify-center gap-2
+           bg-indigo-600 hover:bg-indigo-500 text-white
+           shadow-[0_0_15px_rgba(99,102,241,0.2)] hover:shadow-[0_0_20px_rgba(99,102,241,0.4)];
+  }
+  .glass-button-danger {
+    @apply px-4 py-2 rounded-lg font-medium transition-all active:scale-95 flex items-center justify-center gap-2
+           bg-rose-600/90 hover:bg-rose-500 text-white;
+  }
+  .glass-button-secondary {
+    @apply px-4 py-2 rounded-lg font-medium transition-all active:scale-95 flex items-center justify-center gap-2
+           bg-slate-200 hover:bg-slate-300 text-slate-700 border border-slate-300;
+  }
+  .dark .glass-button-secondary {
+    @apply bg-slate-700/50 hover:bg-slate-700 text-slate-200 border-slate-600;
+  }
+
+  .gradient-text {
+    @apply text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 to-cyan-600;
+  }
+  .dark .gradient-text {
+    @apply from-indigo-400 to-cyan-400;
+  }
+}
+
+.scrollbar-none {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

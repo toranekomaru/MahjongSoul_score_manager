@@ -21,7 +21,7 @@ export const saveSettings = async (settings: SettingsInfo) => {
 };
 
 export const getAllGameRecords = async (): Promise<GameRecord[]> => {
-  return await db.gameRecords.orderBy('date').toArray(); // Basic sort, memory sort may be needed for accurate id/timestamp 
+  return await db.gameRecords.orderBy('date').toArray();
 };
 
 export const addGameRecord = async (record: GameRecord) => {
@@ -38,4 +38,8 @@ export const deleteGameRecord = async (id: string) => {
 
 export const clearAllGameRecords = async () => {
   await db.gameRecords.clear();
-}
+};
+
+export const bulkPutGameRecords = async (records: GameRecord[]) => {
+  await db.gameRecords.bulkPut(records);
+};

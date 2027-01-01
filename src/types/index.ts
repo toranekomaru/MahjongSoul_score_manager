@@ -18,6 +18,8 @@ export type GameRecord = {
   pointChanged: number;
   endRank: RankTier;
   endRankPt: number;
+  // 表示用の対局通番（時系列で1始まり、計算時に付与）
+  gameIndex?: number;
 };
 
 export type SettingsInfo = {
